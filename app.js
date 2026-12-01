@@ -79,7 +79,62 @@
     $('#card-read').textContent = cardReading(item);
     $('#card-date').textContent = item.meet_date.replace(/-/g, ' · ');
     $('#hero-bible').hidden = !(Array.isArray(item.bible) && item.bible.length);
+    const i = items.indexOf(item);
+    $('#hero-pager').hidden = items.length < 2;
+    $('#hero-count').textContent = `${i + 1} / ${items.length}`;
+    $('#hero-prev').disabled = i <= 0;
+    $('#hero-next').disabled = i >= items.length - 1;
   }
+
+  // 第一屏左右滑動／按鈕／方向鍵切換篇（items 由新到舊）；卡片跟著手指移動
+  const cards = () => [$('#card-glass'), $('#card-light')];
+  const moveCards = (x, ms = 0) => cards().forEach((c) => {
+    c.style.transition = ms ? `translate ${ms}ms ease` : 'none';
+    c.style.translate = `${x}px 0`;
+  });
+  let busy = false;
+  function step(d) {
+    const it = items[items.indexOf(current) + d];
+    if (!it || busy) { moveCards(0, 250); return; }
+    busy = true;
+    const w = innerWidth;
+    moveCards(-d * w, 300);
+    setTimeout(() => {
+      select(it, false);
+      moveCards(d * w);
+      requestAnimationFrame(() => requestAnimationFrame(() => moveCards(0, 350)));
+      setTimeout(() => { busy = false; }, 360);
+    }, 300);
+  }
+  $('#hero-prev').addEventListener('click', () => step(-1));
+  $('#hero-next').addEventListener('click', () => step(1));
+  let sx = null, sy = 0, dragging = false;
+  $('#hero').addEventListener('pointerdown', (e) => {
+    if (busy || e.target.closest('button, a')) return;
+    sx = e.clientX; sy = e.clientY; dragging = false;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) dragging = true;
+    if (!dragging) return;
+    const edge = !items[items.indexOf(current) + (dx < 0 ? 1 : -1)];
+    moveCards(edge ? dx / 4 : dx); // 沒有下一篇時只拉得動一點
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx;
+    sx = null;
+    if (!dragging) return;
+    dragging = false;
+    if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1); else moveCards(0, 250);
+  });
+  window.addEventListener('pointercancel', () => { if (dragging) moveCards(0, 250); sx = null; dragging = false; });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea') || $('#hero').getBoundingClientRect().bottom < innerHeight / 2) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
 
   function select(item, scroll = true) {
     current = item;

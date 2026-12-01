@@ -558,3 +558,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .ai-actions { justify-content: flex-end; }
   .pages { border-radius: 10px; padding: 4px 0; }
 }
+
+/* 第一屏左右切換篇 */
+.hero-pager { position: absolute; left: var(--edge); right: var(--edge); top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: space-between; pointer-events: none !important; }
+.hero-pager[hidden] { display: none; }
+.hero-pager button { pointer-events: auto; }
+#hero-count { display: none; }
+.hero-pager button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.hero-pager button:disabled { opacity: 0.3; cursor: default; }
+.hero { touch-action: pan-y; }
